@@ -18,6 +18,7 @@ chroma_db/
 # SQLite / caches
 *.db
 *.sqlite3
+logs_export.csv
 
 # OS
 .DS_Store

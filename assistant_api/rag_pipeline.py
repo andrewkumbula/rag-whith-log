@@ -18,7 +18,8 @@ class RAGPipeline:
                  collection_name: str = "rag_collection",
                  cache_db_path: str = "rag_cache.db",
                  data_file: str = "data/docs.txt",
-                 model: str = "gpt-4o-mini"):
+                 model: str = "gpt-4o-mini",
+                 persist_directory: str = "./chroma_db"):
         """
         Инициализация RAG pipeline.
         
@@ -27,6 +28,7 @@ class RAGPipeline:
             cache_db_path: путь к базе данных кеша
             data_file: путь к файлу с документами
             model: модель OpenAI для генерации ответов
+            persist_directory: директория ChromaDB
         """
         # Проверка API ключа
         if not os.getenv("OPENAI_API_KEY"):
@@ -37,7 +39,10 @@ class RAGPipeline:
         
         # Инициализация компонентов
         print("Инициализация векторного хранилища...")
-        self.vector_store = VectorStore(collection_name=collection_name)
+        self.vector_store = VectorStore(
+            collection_name=collection_name,
+            persist_directory=persist_directory,
+        )
         
         # Загрузка документов, если коллекция пустая
         if self.vector_store.collection.count() == 0:

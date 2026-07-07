@@ -1,66 +1,98 @@
 # RAG Assistants (OpenAI API + GigaChat)
 
-Проект содержит два консольных варианта RAG-ассистента:
+Проект содержит RAG-ассистентов с кешированием, логированием и Telegram-ботом.
 
-1. `assistant_api` — embeddings и генерация ответа через OpenAI API.
-2. `assistant_giga` — генерация ответа через GigaChat (embeddings тоже через GigaChat).
+## Структура
 
-## Что требуется
+| Компонент | Описание |
+|-----------|----------|
+| `main.py` | Точка входа: демо-режим (консоль) или Telegram-бот |
+| `db_logger.py` | Логирование взаимодействий в SQLite (`logs.db`) |
+| `service.py` | Обработка запросов с записью метрик |
+| `telegram_bot.py` | Telegram-обёртка с командами `/stats` и `/export` |
+| `assistant_api/` | RAG на OpenAI API (embeddings + gpt-4o-mini) |
+| `assistant_giga/` | RAG на GigaChat |
+
+## Метрики логирования
+
+Каждый запрос записывается в `logs.db`:
+
+- вопрос и ответ
+- источник (`console` / `telegram`)
+- `user_id` и `username` (для Telegram)
+- из кеша или новый запрос
+- время ответа (`response_time_ms`)
+
+Команда `/stats` (или `stats` в консоли) показывает:
+
+- всего запросов и долю попаданий в кеш
+- среднее время ответа
+- уникальных пользователей
+- популярные запросы
+- разбивку по источникам
+
+Экспорт в CSV: команда `export` (консоль) или `/export` (Telegram).
+
+## Требования
 
 1. Python 3.11+
-2. Аккаунты/ключи:
-   - `OPENAI_API_KEY` (для режима `assistant_api`)
-   - `GIGACHAT_AUTH_KEY` и `GIGACHAT_RQUID` (для режима `assistant_giga`)
-3. Данные с документами: `docs.txt` внутри каждой директории (`assistant_api/data` и `assistant_giga/data`)
+2. Ключи в `.env`:
+   - `OPENAI_API_KEY` — для RAG (режим `main.py` и `assistant_api`)
+   - `TELEGRAM_BOT_TOKEN` — для Telegram-бота (получить у [@BotFather](https://t.me/BotFather))
+   - `GIGACHAT_AUTH_KEY`, `GIGACHAT_RQUID` — для `assistant_giga`
 
-## Установка зависимостей
+## Установка
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-```
-
-## Настройка переменных окружения
-
-1. Создай файл `.env` в корне репозитория.
-2. Скопируй содержимое из `.env.example` и вставь свои значения.
-
-Файл `.env` добавлен в `.gitignore`, чтобы ключи не попадали на GitHub.
-
-Пример:
-```text
-OPENAI_API_KEY=...
-GIGACHAT_AUTH_KEY=...
-GIGACHAT_RQUID=...
+cp .env.example .env
+# заполните .env своими ключами
 ```
 
 ## Запуск
 
-### OpenAI API mode (`assistant_api`)
+### RAG с логированием (рекомендуется для задания PEcf09)
+
+```bash
+python main.py
+```
+
+Выберите режим:
+- `1` — демо в консоли (отладка)
+- `2` — Telegram-бот
+
+### Консольные ассистенты (модуль 5)
 
 ```bash
 python assistant_api/app.py
-```
-
-### GigaChat mode (`assistant_giga`)
-
-```bash
 python assistant_giga/app.py
 ```
 
-После первого запуска будет создана/заполнена локальная векторная база (Chroma) и SQLite-кеш ответов.
-
-## Оценка качества RAG (RAGAS)
-
-Оценка реализована для `assistant_api`:
+### Оценка качества RAG (RAGAS)
 
 ```bash
 python assistant_api/evaluate_ragas.py
 ```
 
-## Структура данных
+## Деплой на VPS
 
-- `assistant_api/data/docs.txt`
-- `assistant_giga/data/docs.txt`
+```bash
+git clone <your-repo-url>
+cd 5-8-final
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+nano .env          # OPENAI_API_KEY + TELEGRAM_BOT_TOKEN
+screen -S ragbot
+python main.py     # выбрать режим 2
+# Ctrl+A, D — отсоединиться от screen
+```
 
+## Данные
+
+- База знаний: `assistant_api/data/docs.txt`
+- Векторное хранилище: `chroma_db/` (создаётся автоматически)
+- Кеш ответов: `api_rag_cache.db`
+- Логи взаимодействий: `logs.db`
